@@ -2,23 +2,24 @@
   "name": "ScanMate - Smart PDF Scanner",
   "short_name": "ScanMate",
   "description": "Fast PDF scanner, ID card A4 maker, exact KB compressor, built-in PDF viewer & private PIN vault.",
-  "start_url": "/index.html",
+  "start_url": "index.html",
   "display": "standalone",
   "background_color": "#F6F7FB",
   "theme_color": "#2563EB",
   "orientation": "portrait",
   "icons": [
     {
-      "src": "/icon-192.png",
+      "src": "icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icon-512.png",
+      "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     }
   ]
 }
+
