@@ -1,29 +1,12 @@
-[{
-
-"relation":
-
-["delegate_permission/commo n.handle_all_urls"],
-
-"target": {
-
-"namespace":
-
-"android_app",
-
-"package_name":
-
-"com.krishna.scanmate",
-
-"sha256_cert_fingerprints":
-
-["3C:4D:55:B3:8C:12:2B:8D:C3:0
-
-9:6D:F2:8E:F9:F5:DD:75:D9:B8:
-
-F2:87:AB:1E:99:4B:FF:03:66:EF:
-
-47:EC:12"]
-
-}
-
-}]
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.krishna.scanmate",
+      "sha256_cert_fingerprints": [
+        "5D:9F:C0:61:C3:D6:40:CD:B5:AD:D8:EE:13:21:34:49:B6:26:41:A9:45:D4:9F:BD:DF:4E:AE:6A:E5:73:FA:EA"
+      ]
+    }
+  }
+]
