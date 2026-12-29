@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ScanMate - Smart PDF Scanner</title>
+  <style>
+    :root {
+      --primary: #1a73e8;
+      --primary-dark: #1557b0;
+      --primary-soft: #e8f0fe;
+      --bg: #f6f8fc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 16px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 92px;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #eef2f6;
+    }
+
+    .pro-badge {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.2px;
+    }
+
+    .pages-pill {
+      background: #ecfdf5;
+      color: #059669;
+      border: 1px solid #a7f3d0;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    /* Search */
+    .search-wrap {
+      padding: 12px 16px 8px;
+      background: var(--surface);
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #f1f5f9;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .search-box input {
+      border: none;
+      outline: none;
+      background: transparent;
+      width: 100%;
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    /* Tab Sections */
+    .tab-view {
+      display: none;
+      padding: 14px 16px;
+    }
+
+    .tab-view.active {
+      display: block;
+    }
+
+    /* Quick Actions Grid (2x4) */
+    .quick-grid-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 16px 10px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px 6px;
+    }
+
+    .q-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .q-item:active .q-icon {
+      transform: scale(0.92);
+    }
+
+    .q-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: #f8fafc;
+      border: 1px solid #eef2f6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: var(--primary);
+      transition: transform 0.12s ease;
+    }
+
+    .q-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #334155;
+      line-height: 1.25;
+    }
+
+    /* Section Header */
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 6px 2px 10px;
+    }
+
+    .sec-title {
+      font-size: 17px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .text-btn {
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+
+    /* Empty State Card */
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 26px 14px;
+    }
+
+    .empty-svg {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 12px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+    }
+
+    .empty-state h3 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .empty-state p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    /* Document Row */
+    .doc-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 10px;
+    }
+
+    .doc-thumb {
+      width: 44px;
+      height: 54px;
+      border-radius: 8px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    .doc-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .doc-name {
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .doc-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    /* Segmented Tabs inside Tools */
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: #e9eef5;
+      padding: 4px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 9px 6px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
+    .tool-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--surface);
+      border: 1px solid #eef2f6;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+    }
+
+    .tool-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .tool-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .tool-desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .badge-pdf { background: #fee2e2; color: #dc2626; }
+    .badge-doc { background: #dbeafe; color: #2563eb; }
+    .badge-jpg { background: #e0f2fe; color: #0284c7; }
+    .badge-txt { background: #f1f5f9; color: #475569; }
+    .badge-ppt { background: #ffedd5; color: #ea580c; }
+    .badge-blue { background: #e8f0fe; color: #1a73e8; font-size: 20px; }
+
+    /* Filter Chips */
+    .chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: #334155;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* Privacy Banner */
+    .privacy-banner {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-top: 6px;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      height: 68px;
+      display: grid;
+      grid-template-columns: 1fr 1fr 72px 1fr 1fr;
+      align-items: center;
+      z-index: 30;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 6px 0;
+    }
+
+    .nav-btn .ico { font-size: 20px; }
+
+    .nav-btn.active {
+      color: var(--primary);
+    }
+
+    .fab-wrap {
+      display: flex;
+      justify-content: center;
+      position: relative;
+      top: -20px;
+    }
+
+    .fab {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      border: 4px solid #fff;
+      box-shadow: 0 6px 18px rgba(26, 115, 232, 0.45);
+      font-size: 30px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    /* Bottom Sheet Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      z-index: 50;
+      align-items: flex-end;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .sheet {
+      width: 100%;
+      background: var(--surface);
+      border-radius: 22px 22px 0 0;
+      padding: 18px 16px 26px;
+      animation: slideUp 0.2s ease;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      background: #cbd5e1;
+      border-radius: 99px;
+      margin: 0 auto 14px;
+    }
+
+    .sheet-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .sheet-btn {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      border-radius: 14px;
+      padding: 14px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .sheet-btn strong { display: block; font-size: 14px; color: var(--text); }
+    .sheet-btn span { font-size: 12px; color: var(--muted); }
+
+    /* Hidden file inputs */
+    input[type="file"] { display: none; }
+  </style>
+</head>
+<body>
+
+  <!-- Hidden Native Inputs -->
+  <input id="cameraInput" type="file" accept="image/*" capture="environment" onchange="handleFiles(this.files, 'Scan')" />
+  <input id="galleryInput" type="file" accept="image/*" multiple onchange="handleFiles(this.files, 'Image')" />
+  <input id="fileInput" type="file" accept=".pdf,.doc,.docx,.txt,image/*" multiple onchange="handleFiles(this.files, 'File')" />
+
+  <!-- Top Header -->
+  <header class="topbar">
+    <button class="pro-badge" onclick="alert('ScanMate is 100% Free & Offline!')">★ PRO</button>
+    <div class="brand-title">ScanMate</div>
+    <div class="pages-pill" id="pagesCount">0 Pages</div>
+  </header>
+
+  <!-- Search Bar -->
+  <div class="search-wrap">
+    <div class="search-box">
+      <span>🔍</span>
+      <input type="text" id="globalSearch" placeholder="Search scans, ID cards, PDFs..." oninput="filterDocs(this.value)" />
+    </div>
+  </div>
+
+  <!-- HOME TAB -->
+  <main id="tab-home" class="tab-view active">
+    <div class="quick-grid-card">
+      <div class="quick-grid">
+        <div class="q-item" onclick="document.getElementById('cameraInput').click()">
+          <div class="q-icon">📷</div>
+          <div class="q-label">Smart<br>Scan</div>
+        </div>
+        <div class="q-item" onclick="document.getElementById('cameraInput').click()">
+          <div class="q-icon">🪪</div>
+          <div class="q-label">ID<br>Cards</div>
+        </div>
+        <div class="q-item" onclick="openToolToast('QR Code Scanner ready!')">
+          <div class="q-icon">▦</div>
+          <div class="q-label">Scan<br>QR Code</div>
+        </div>
+        <div class="q-item" onclick="document.getElementById('galleryInput').click()">
+          <div class="q-icon">🖼️</div>
+          <div class="q-label">Import<br>Images</div>
+        </div>
+        <div class="q-item" onclick="openToolToast('Draw & attach Signature')">
+          <div class="q-icon">✍️</div>
+          <div class="q-label">Signature</div>
+        </div>
+        <div class="q-item" onclick="document.getElementById('fileInput').click()">
+          <div class="q-icon">📂</div>
+          <div class="q-label">Import<br>Files</div>
+        </div>
+        <div class="q-item" onclick="switchTab('tools'); setToolSeg('edit')">
+          <div class="q-icon">📝</div>
+          <div class="q-label">Edit<br>PDF</div>
+        </div>
+        <div class="q-item" onclick="switchTab('tools')">
+          <div class="q-icon">⋮⋮</div>
+          <div class="q-label">All</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-head">
+      <h2 class="sec-title">Recents</h2>
+      <button class="text-btn" onclick="loadDemoDocs()">Load Demo</button>
+    </div>
+
+    <div id="recentsContainer">
+      <div class="card empty-state">
+        <div class="empty-svg">📱</div>
+        <h3>You don't have any scans</h3>
+        <p>Tap <strong>+</strong> to scan from your camera, import photos, or pick files.</p>
+      </div>
+    </div>
+
+    <div class="privacy-banner">
+      <span style="font-size: 20px;">🛡️</span>
+      <div>
+        <div style="font-size: 12.5px; font-weight: 700;">100% Offline & Private</div>
+        <div style="font-size: 11.5px; color: #64748b;">Your documents stay safely on your phone.</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- FILES TAB -->
+  <section id="tab-files" class="tab-view">
+    <div class="sec-head">
+      <h2 class="sec-title">My Files</h2>
+      <button class="text-btn" onclick="clearAllDocs()">Clear All</button>
+    </div>
+    <div class="chips">
+      <button class="chip active" onclick="setChip(this, 'all')">All</button>
+      <button class="chip" onclick="setChip(this, 'Scan')">Scans</button>
+      <button class="chip" onclick="setChip(this, 'Image')">Images</button>
+      <button class="chip" onclick="setChip(this, 'File')">PDF / Docs</button>
+    </div>
+    <div id="filesList"></div>
+  </section>
+
+  <!-- TOOLS TAB -->
+  <section id="tab-tools" class="tab-view">
+    <div class="segmented">
+      <button class="seg-btn active" id="seg-scan" onclick="setToolSeg('scan')">Scan</button>
+      <button class="seg-btn" id="seg-edit" onclick="setToolSeg('edit')">Edit</button>
+      <button class="seg-btn" id="seg-convert" onclick="setToolSeg('convert')">Convert</button>
+    </div>
+
+    <div id="tools-scan">
+      <div class="tool-row" onclick="document.getElementById('cameraInput').click()">
+        <div class="tool-badge badge-blue">📄</div>
+        <div><div class="tool-title">Single Scan</div><div class="tool-desc">Scan one document quickly and clearly</div></div>
+      </div>
+      <div class="tool-row" onclick="document.getElementById('galleryInput').click()">
+        <div class="tool-badge badge-blue">📚</div>
+        <div><div class="tool-title">Batch Scan</div><div class="tool-desc">Scan multiple pages in one go</div></div>
+      </div>
+      <div class="tool-row" onclick="document.getElementById('cameraInput').click()">
+        <div class="tool-badge badge-blue">🪪</div>
+        <div><div class="tool-title">ID Card</div><div class="tool-desc">Front & back on a single page</div></div>
+      </div>
+      <div class="tool-row" onclick="document.getElementById('cameraInput').click()">
+        <div class="tool-badge badge-blue">🛂</div>
+        <div><div class="tool-title">Passport</div><div class="tool-desc">Capture passport pages accurately</div></div>
+      </div>
+      <div class="tool-row" onclick="openToolToast('QR Code Scanner ready!')">
+        <div class="tool-badge badge-blue">▦</div>
+        <div><div class="tool-title">QR Code</div><div class="tool-desc">Scan any QR or barcode instantly</div></div>
+      </div>
+    </div>
+
+    <div id="tools-edit" style="display:none;">
+      <div class="tool-row" onclick="openToolToast('Compress PDF to exact KB size')">
+        <div class="tool-badge badge-blue">⚡</div>
+        <div><div class="tool-title">Compress PDF</div><div class="tool-desc">Reduce size for government & job forms</div></div>
+      </div>
+      <div class="tool-row" onclick="openToolToast('Draw & place your Signature')">
+        <div class="tool-badge badge-blue">✍️</div>
+        <div><div class="tool-title">Add Signature</div><div class="tool-desc">Sign PDFs directly on your screen</div></div>
+      </div>
+      <div class="tool-row" onclick="openToolToast('OCR Text Extractor')">
+        <div class="tool-badge badge-blue">🔤</div>
+        <div><div class="tool-title">Image to Text (OCR)</div><div class="tool-desc">Copy text from scanned photos</div></div>
+      </div>
+    </div>
+
+    <div id="tools-convert" style="display:none;">
+      <div class="tool-row" onclick="document.getElementById('galleryInput').click()">
+        <div class="tool-badge badge-pdf">PDF</div>
+        <div><div class="tool-title">Convert to PDF</div><div class="tool-desc">Merge photos into a crisp PDF</div></div>
+      </div>
+      <div class="tool-row" onclick="openToolToast('Convert to DOC coming soon')">
+        <div class="tool-badge badge-doc">DOC</div>
+        <div><div class="tool-title">Convert to DOC</div><div class="tool-desc">Export editable Word document</div></div>
+      </div>
+      <div class="tool-row" onclick="document.getElementById('fileInput').click()">
+        <div class="tool-badge badge-jpg">JPG</div>
+        <div><div class="tool-title">Convert to JPG</div><div class="tool-desc">Save PDF pages as high-res images</div></div>
+      </div>
+      <div class="tool-row" onclick="openToolToast('Convert to TXT via OCR')">
+        <div class="tool-badge badge-txt">TXT</div>
+        <div><div class="tool-title">Convert to TXT</div><div class="tool-desc">Extract plain text file</div></div>
+      </div>
+      <div class="tool-row" onclick="openToolToast('Convert to PPTX coming soon')">
+        <div class="tool-badge badge-ppt">PPTX</div>
+        <div><div class="tool-title">Convert to PPTX</div><div class="tool-desc">Turn scans into slide deck</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACCOUNT / VAULT TAB -->
+  <section id="tab-account" class="tab-view">
+    <div class="card">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div style="width:48px;height:48px;border-radius:14px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;">S</div>
+        <div>
+          <div style="font-size:16px;font-weight:800;">ScanMate Local Vault</div>
+          <div style="font-size:12px;color:#059669;font-weight:700;">● Offline Storage Active</div>
+        </div>
+      </div>
+    </div>
+    <div class="tool-row" onclick="alert('App Privacy: All files remain locally on your device.')">
+      <div class="tool-badge badge-blue">🔒</div>
+      <div><div class="tool-title">Privacy & Security</div><div class="tool-desc">Zero cloud uploads, 100% local</div></div>
+    </div>
+    <div class="tool-row" onclick="alert('ScanMate v1.0.0')">
+      <div class="tool-badge badge-blue">ℹ️</div>
+      <div><div class="tool-title">About ScanMate</div><div class="tool-desc">Version 1.0.0 • Smart Document Scanner</div></div>
+    </div>
+  </section>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="home" onclick="switchTab('home')">
+      <span class="ico">🏠</span><span>Home</span>
+    </button>
+    <button class="nav-btn" data-tab="files" onclick="switchTab('files')">
+      <span class="ico">📁</span><span>Files</span>
+    </button>
+    <div class="fab-wrap">
+      <button class="fab" onclick="toggleSheet(true)" aria-label="New Scan">+</button>
+    </div>
+    <button class="nav-btn" data-tab="tools" onclick="switchTab('tools')">
+      <span class="ico">⋮⋮</span><span>Tools</span>
+    </button>
+    <button class="nav-btn" data-tab="account" onclick="switchTab('account')">
+      <span class="ico">👤</span><span>Account</span>
+    </button>
+  </nav>
+
+  <!-- New Scan Action Sheet -->
+  <div class="modal-backdrop" id="scanSheet" onclick="if(event.target===this) toggleSheet(false)">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div style="font-size:16px;font-weight:800;margin-bottom:12px;">Create New Scan</div>
+      <div class="sheet-grid">
+        <button class="sheet-btn" onclick="toggleSheet(false); document.getElementById('cameraInput').click()">
+          <strong>📷 Camera</strong>
+          <span>Capture document</span>
+        </button>
+        <button class="sheet-btn" onclick="toggleSheet(false); document.getElementById('galleryInput').click()">
+          <strong>🖼️ Gallery</strong>
+          <span>Import photos</span>
+        </button>
+        <button class="sheet-btn" onclick="toggleSheet(false); document.getElementById('cameraInput').click()">
+          <strong>🪪 ID Card</strong>
+          <span>Front & back merge</span>
+        </button>
+        <button class="sheet-btn" onclick="toggleSheet(false); document.getElementById('fileInput').click()">
+          <strong>📂 Import File</strong>
+          <span>Pick PDF or DOC</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let docs = JSON.parse(localStorage.getItem('scanmate_docs') || '[]');
+    let activeFilter = 'all';
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === name);
+      });
+      if (name === 'files') renderDocs();
+    }
+
+    function setToolSeg(seg) {
+      ['scan', 'edit', 'convert'].forEach(k => {
+        document.getElementById('seg-' + k).classList.toggle('active', k === seg);
+        document.getElementById('tools-' + k).style.display = (k === seg) ? 'block' : 'none';
+      });
+    }
+
+    function toggleSheet(open) {
+      document.getElementById('scanSheet').classList.toggle('open', open);
+    }
+
+    function openToolToast(msg) {
+      alert(msg);
+    }
+
+    function handleFiles(fileList, type) {
+      if (!fileList || !fileList.length) return;
+      Array.from(fileList).forEach(f => {
+        docs.unshift({
+          id: Date.now() + Math.random(),
+          name: f.name || ('Scan_' + new Date().toLocaleDateString().replaceAll('/','-') + '.pdf'),
+          type,
+          size: (f.size / 1024).toFixed(0) + ' KB',
+          date: new Date().toLocaleDateString()
+        });
+      });
+      saveAndRender();
+    }
+
+    function loadDemoDocs() {
+      docs = [
+        { id: 1, name: 'Aadhaar_Card_Merged.pdf', type: 'Scan', size: '185 KB', date: 'Today' },
+        { id: 2, name: 'College_Receipt_2026.pdf', type: 'File', size: '94 KB', date: 'Yesterday' },
+        { id: 3, name: 'Notes_Page_01.jpg', type: 'Image', size: '312 KB', date: '28 Dec' }
+      ];
+      saveAndRender();
+    }
+
+    function clearAllDocs() {
+      if (!docs.length) return;
+      if (confirm('Clear all saved scans from this device?')) {
+        docs = [];
+        saveAndRender();
+      }
+    }
+
+    function setChip(el, filter) {
+      activeFilter = filter;
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      renderDocs();
+    }
+
+    function filterDocs(query) {
+      renderDocs(query.trim().toLowerCase());
+    }
+
+    function saveAndRender() {
+      localStorage.setItem('scanmate_docs', JSON.stringify(docs));
+      renderDocs();
+    }
+
+    function renderDocs(searchQuery = '') {
+      document.getElementById('pagesCount').textContent = docs.length + (docs.length === 1 ? ' Page' : ' Pages');
+
+      const filtered = docs.filter(d => {
+        const matchType = (activeFilter === 'all') || (d.type === activeFilter);
+        const matchText = !searchQuery || d.name.toLowerCase().includes(searchQuery);
+        return matchType && matchText;
+      });
+
+      const emptyHTML = `
+        <div class="card empty-state">
+          <div class="empty-svg">📱</div>
+          <h3>You don't have any scans</h3>
+          <p>Tap <strong>+</strong> to scan from your camera, import photos, or pick files.</p>
+        </div>`;
+
+      const recentsEl = document.getElementById('recentsContainer');
+      const filesEl = document.getElementById('filesList');
+
+      if (!filtered.length) {
+        recentsEl.innerHTML = emptyHTML;
+        filesEl.innerHTML = emptyHTML;
+        return;
+      }
+
+      const listHTML = filtered.map(d => `
+        <div class="doc-item">
+          <div class="doc-thumb">${d.type === 'Image' ? 'JPG' : 'PDF'}</div>
+          <div class="doc-meta">
+            <div class="doc-name">${d.name}</div>
+            <div class="doc-sub">${d.date} • ${d.size} • ${d.type}</div>
+          </div>
+          <button class="text-btn" onclick="deleteDoc(${d.id})">🗑️</button>
+        </div>
+      `).join('');
+
+      recentsEl.innerHTML = listHTML;
+      filesEl.innerHTML = listHTML;
+    }
+
+    function deleteDoc(id) {
+      docs = docs.filter(d => d.id !== id);
+      saveAndRender();
+    }
+
+    renderDocs();
+  </script>
+</body>
+</html>
