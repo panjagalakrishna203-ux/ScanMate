@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ScanMate - Smart PDF Scanner</title>
+  <meta name="theme-color" content="#2563EB" />
+  <link rel="manifest" href="/manifest.json" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg: #F6F7FB;
+      --card: #FFFFFF;
+      --primary: #2563EB;
+      --primary-dark: #1D4ED8;
+      --amber: #D97706;
+      --amber-bg: #FEF3C7;
+      --emerald: #059669;
+      --emerald-bg: #D1FAE5;
+      --text: #0F172A;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --danger: #DC2626;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; justify-content: center; }
+    .app { width: 100%; max-width: 480px; min-height: 100vh; background: var(--bg); display: flex; flex-direction: column; position: relative; padding-bottom: 84px; }
+    header { position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,0.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon { width: 34px; height: 34px; border-radius: 10px; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; }
+    .brand h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.3px; }
+    .badge { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--emerald-bg); color: var(--emerald); }
+    main { padding: 16px; flex: 1; }
+    .tab-panel { display: none; animation: fadeIn .2s ease; }
+    .tab-panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 10px rgba(15,23,42,0.03); }
+    .hero { background: linear-gradient(135deg, #2563EB, #1E40AF); color: #fff; border: none; padding: 20px; border-radius: 20px; margin-bottom: 14px; }
+    .hero h2 { font-size: 19px; margin-bottom: 6px; }
+    .hero p { font-size: 13px; opacity: 0.9; margin-bottom: 16px; line-height: 1.4; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: none; border-radius: 12px; padding: 12px 16px; font-size: 14px; font-weight: 600; cursor: pointer; transition: .15s; width: 100%; }
+    .btn:active { transform: scale(0.98); }
+    .btn-white { background: #fff; color: var(--primary); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-amber { background: var(--amber); color: #fff; }
+    .btn-soft { background: #EFF6FF; color: var(--primary); }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: #FEE2E2; color: var(--danger); }
+    .btn-sm { padding: 8px 12px; font-size: 12px; border-radius: 10px; width: auto; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .thumb-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 12px; }
+    .thumb-card { background: #fff; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; position: relative; }
+    .thumb-card img { width: 100%; height: 150px; object-fit: cover; display: block; background: #F1F5F9; }
+    .thumb-actions { display: flex; justify-content: space-between; align-items: center; padding: 8px; border-top: 1px solid var(--border); }
+    .pill-btn { background: #F1F5F9; color: var(--text); border: none; border-radius: 8px; padding: 6px 8px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .pill-btn.active { background: var(--primary); color: #fff; }
+    .slider-row { margin-top: 12px; }
+    .slider-row label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+    input[type="range"] { width: 100%; accent-color: var(--primary); }
+    input[type="text"], textarea, select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; background: #fff; color: var(--text); outline: none; }
+    input[type="file"] { display: none; }
+    .id-slot { border: 2px dashed #CBD5E1; border-radius: 14px; padding: 18px 12px; text-align: center; cursor: pointer; background: #F8FAFC; }
+    .id-slot img { width: 100%; height: 110px; object-fit: contain; border-radius: 8px; }
+    .nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: #FFFFFF; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); padding: 8px 4px 12px; z-index: 30; }
+    .nav button { background: none; border: none; display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer; padding: 4px 0; }
+    .nav button.active { color: var(--primary); }
+    .nav svg { width: 20px; height: 20px; }
+    .pdf-canvas-wrap { background: #E2E8F0; border-radius: 12px; overflow: auto; min-height: 240px; display: flex; align-items: center; justify-content: center; padding: 10px; margin: 10px 0; }
+    .pdf-canvas-wrap canvas { max-width: 100%; height: auto; background: #fff; box-shadow: 0 4px 14px rgba(0,0,0,0.12); border-radius: 4px; }
+    .pin-dots { display: flex; justify-content: center; gap: 14px; margin: 16px 0; }
+    .pin-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--border); background: transparent; }
+    .pin-dot.filled { background: var(--primary); border-color: var(--primary); }
+    .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 260px; margin: 0 auto; }
+    .key { background: #fff; border: 1px solid var(--border); border-radius: 50%; height: 62px; width: 62px; margin: 0 auto; font-size: 20px; font-weight: 700; color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .key:active { background: #EFF6FF; }
+    .vault-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border: 1px solid var(--border); border-radius: 12px; margin-top: 8px; background: #F8FAFC; }
+    .toast { position: fixed; top: 72px; left: 50%; transform: translateX(-50%); background: #0F172A; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 600; z-index: 100; opacity: 0; pointer-events: none; transition: .2s; }
+    .toast.show { opacity: 1; }
+    .muted { font-size: 12px; color: var(--muted); }
+    .section-title { font-size: 15px; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">S</div>
+        <h1>ScanMate</h1>
+      </div>
+      <span class="badge" id="pageCountBadge">0 Pages</span>
+    </header>
+
+    <main>
+      <!-- SCAN TAB -->
+      <section id="tab-scan" class="tab-panel active">
+        <div class="hero">
+          <h2>Smart Document Scanner</h2>
+          <p>Capture documents, apply crisp Magic / B&W filters, compress to exact KB, and export PDF.</p>
+          <div class="grid-2">
+            <label class="btn btn-white" for="cameraInput">Camera</label>
+            <label class="btn btn-white" for="galleryInput" style="background:rgba(255,255,255,0.18);color:#fff;">Upload Photos</label>
+          </div>
+          <input type="file" id="cameraInput" accept="image/*" capture="environment" />
+          <input type="file" id="galleryInput" accept="image/*" multiple />
+        </div>
+
+        <div class="card" id="enhanceCard" style="display:none;">
+          <div class="section-title">
+            <span>Enhance Active Page</span>
+            <button class="pill-btn" onclick="rotateActive()">Rotate 90°</button>
+          </div>
+          <div class="grid-4">
+            <button class="pill-btn active" data-filter="original" onclick="setFilter('original', this)">Original</button>
+            <button class="pill-btn" data-filter="magic" onclick="setFilter('magic', this)">Magic</button>
+            <button class="pill-btn" data-filter="bw" onclick="setFilter('bw', this)">B&W Doc</button>
+            <button class="pill-btn" data-filter="gray" onclick="setFilter('gray', this)">Gray</button>
+          </div>
+          <div class="slider-row">
+            <label><span>Brightness</span><span id="brightVal">0</span></label>
+            <input type="range" id="brightRange" min="-60" max="60" value="0" oninput="updateEnhance()" />
+          </div>
+          <div class="slider-row">
+            <label><span>Contrast</span><span id="contrastVal">0</span></label>
+            <input type="range" id="contrastRange" min="-50" max="80" value="0" oninput="updateEnhance()" />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">
+            <span>Scanned Pages</span>
+            <button class="pill-btn" onclick="clearPages()">Clear All</button>
+          </div>
+          <div id="pagesEmpty" class="muted" style="text-align:center;padding:24px 0;">
+            No pages yet. Tap <strong>Camera</strong> or <strong>Upload Photos</strong> to start.
+          </div>
+          <div id="thumbGrid" class="thumb-grid"></div>
+        </div>
+      </section>
+
+      <!-- ID CARD TAB -->
+      <section id="tab-id" class="tab-panel">
+        <div class="card">
+          <div class="section-title">
+            <span>ID Card A4 One-Tap Mode</span>
+            <span class="badge" style="background:var(--amber-bg);color:var(--amber);">Front + Back</span>
+          </div>
+          <p class="muted" style="margin-bottom:12px;">Upload Aadhaar, PAN, or Driving License front & back. Automatically merged onto a clean A4 page.</p>
+          <div class="grid-2">
+            <label class="id-slot" for="idFrontInput">
+              <div id="idFrontPreview"><strong style="font-size:13px;">+ Front Side</strong><br><span class="muted">Tap to upload</span></div>
+            </label>
+            <label class="id-slot" for="idBackInput">
+              <div id="idBackPreview"><strong style="font-size:13px;">+ Back Side</strong><br><span class="muted">Tap to upload</span></div>
+            </label>
+          </div>
+          <input type="file" id="idFrontInput" accept="image/*" />
+          <input type="file" id="idBackInput" accept="image/*" />
+          <div style="margin-top:14px;">
+            <button class="btn btn-amber" onclick="mergeIdToScan()">Merge to A4 & Add to Scan</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PDF VIEWER TAB -->
+      <section id="tab-pdf" class="tab-panel">
+        <div class="card">
+          <div class="section-title">
+            <span>Built-in PDF Viewer</span>
+            <label class="btn btn-soft btn-sm" for="pdfFileInput">Open PDF</label>
+          </div>
+          <input type="file" id="pdfFileInput" accept="application/pdf" />
+          <div id="pdfMeta" class="muted">Open any PDF file from your device to view page-by-page.</div>
+          <div class="pdf-canvas-wrap">
+            <canvas id="pdfCanvas"></canvas>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;">
+            <div style="display:flex;gap:6px;">
+              <button class="pill-btn" onclick="pdfPrev()">Prev</button>
+              <span class="muted" id="pdfPageInfo" style="align-self:center;min-width:54px;text-align:center;">0 / 0</span>
+              <button class="pill-btn" onclick="pdfNext()">Next</button>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="importPdfPageToScan()">Import Page to Scan</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- EXPORT TAB -->
+      <section id="tab-export" class="tab-panel">
+        <div class="card">
+          <div class="section-title"><span>PDF Export & Exact KB Compressor</span></div>
+          <div style="margin-bottom:12px;">
+            <label class="muted" style="display:block;margin-bottom:4px;">File Name</label>
+            <input type="text" id="pdfFileName" value="ScanMate_Document" />
+          </div>
+          <label class="muted" style="display:block;margin-bottom:6px;">Target File Size Preset</label>
+          <div class="grid-4" style="margin-bottom:14px;">
+            <button class="pill-btn active" onclick="setSizePreset('auto', this)">Auto</button>
+            <button class="pill-btn" onclick="setSizePreset('100', this)">100 KB</button>
+            <button class="pill-btn" onclick="setSizePreset('200', this)">200 KB</button>
+            <button class="pill-btn" onclick="setSizePreset('500', this)">500 KB</button>
+          </div>
+          <div id="exportInfo" class="muted" style="margin-bottom:14px;">Ready to export 0 pages as PDF.</div>
+          <div class="grid-2">
+            <button class="btn btn-primary" onclick="exportPDF(false)">Download PDF</button>
+            <button class="btn btn-soft" onclick="exportPDF(true)">Share PDF</button>
+          </div>
+          <div style="margin-top:10px;">
+            <button class="btn btn-outline" onclick="saveCurrentToVault()">Save Record to Privacy Vault</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VAULT TAB -->
+      <section id="tab-vault" class="tab-panel">
+        <div class="card" id="vaultLockCard">
+          <h3 style="text-align:center;font-size:17px;margin-bottom:4px;">Privacy Vault</h3>
+          <p class="muted" style="text-align:center;">Enter 4-digit PIN (default: <strong>1234</strong>)</p>
+          <div class="pin-dots" id="pinDots">
+            <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+          </div>
+          <div class="keypad">
+            <button class="key" onclick="pressPin('1')">1</button>
+            <button class="key" onclick="pressPin('2')">2</button>
+            <button class="key" onclick="pressPin('3')">3</button>
+            <button class="key" onclick="pressPin('4')">4</button>
+            <button class="key" onclick="pressPin('5')">5</button>
+            <button class="key" onclick="pressPin('6')">6</button>
+            <button class="key" onclick="pressPin('7')">7</button>
+            <button class="key" onclick="pressPin('8')">8</button>
+            <button class="key" onclick="pressPin('9')">9</button>
+            <button class="key" style="font-size:12px;" onclick="clearPin()">CLR</button>
+            <button class="key" onclick="pressPin('0')">0</button>
+            <button class="key" style="font-size:12px;" onclick="backPin()">DEL</button>
+          </div>
+        </div>
+        <div class="card" id="vaultContentCard" style="display:none;">
+          <div class="section-title">
+            <span>Unlocked Vault</span>
+            <button class="pill-btn" onclick="lockVault()">Lock</button>
+          </div>
+          <div id="vaultList"></div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="nav">
+      <button class="active" data-tab="scan" onclick="switchTab('scan', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V5a2 2 0 0 1 2-2h2M20 7V5a2 2 0 0 0-2-2h-2M4 17v2a2 2 0 0 0 2 2h2M20 17v2a2 2 0 0 1-2 2h-2M4 12h16"/></svg>
+        Scan
+      </button>
+      <button data-tab="id" onclick="switchTab('id', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="11.5" r="2"/><path d="M14 10h4M14 14h4"/></svg>
+        ID Card
+      </button>
+      <button data-tab="pdf" onclick="switchTab('pdf', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15h6M9 11h2"/></svg>
+        PDF
+      </button>
+      <button data-tab="export" onclick="switchTab('export', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        Export
+      </button>
+      <button data-tab="vault" onclick="switchTab('vault', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Vault
+      </button>
+    </nav>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let pages = [];
+    let activeIdx = 0;
+    let targetKB = 'auto';
+    let idFront = null, idBack = null;
+    let pdfDoc = null, pdfPageNum = 1;
+    let pinEntry = '';
+    const VAULT_PIN = localStorage.getItem('scanmate_pin') || '1234';
+
+    try {
+      if (window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      }
+    } catch (e) {}
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      if (btn) btn.classList.add('active');
+      if (name === 'export') {
+        document.getElementById('exportInfo').textContent = `Ready to export ${pages.length} page(s) as PDF.`;
+      }
+      if (name === 'vault') renderVaultList();
+    }
+
+    function updateBadge() {
+      document.getElementById('pageCountBadge').textContent = `${pages.length} Page${pages.length === 1 ? '' : 's'}`;
+      document.getElementById('pagesEmpty').style.display = pages.length ? 'none' : 'block';
+      document.getElementById('enhanceCard').style.display = pages.length ? 'block' : 'none';
+    }
+
+    async function handleFiles(fileList) {
+      for (const file of fileList) {
+        const dataUrl = await readAsDataURL(file);
+        pages.push({ orig: dataUrl, filter: 'original', brightness: 0, contrast: 0, rotation: 0, preview: dataUrl });
+      }
+      activeIdx = pages.length - 1;
+      await renderActiveFilter();
+      renderThumbs();
+      showToast(`${fileList.length} page(s) added`);
+    }
+
+    function readAsDataURL(file) {
+      return new Promise((res) => {
+        const r = new FileReader();
+        r.onload = () => res(r.result);
+        r.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById('cameraInput').addEventListener('change', (e) => { if (e.target.files.length) handleFiles(e.target.files); e.target.value = ''; });
+    document.getElementById('galleryInput').addEventListener('change', (e) => { if (e.target.files.length) handleFiles(e.target.files); e.target.value = ''; });
+
+    function loadImage(src) {
+      return new Promise((res, rej) => {
+        const img = new Image();
+        img.onload = () => res(img);
+        img.onerror = rej;
+        img.src = src;
+      });
+    }
+
+    async function applyFiltersToPage(p, quality = 0.85) {
+      const img = await loadImage(p.orig);
+      const canvas = document.createElement('canvas');
+      const rot = (p.rotation % 360 + 360) % 360;
+      const swap = rot === 90 || rot === 270;
+      canvas.width = swap ? img.height : img.width;
+      canvas.height = swap ? img.width : img.height;
+      const ctx = canvas.getContext('2d');
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate(rot * Math.PI / 180);
+      let cssFilter = `brightness(${100 + Number(p.brightness)}%) contrast(${100 + Number(p.contrast)}%)`;
+      if (p.filter === 'gray') cssFilter += ' grayscale(100%)';
+      if (p.filter === 'magic') cssFilter += ' contrast(130%) saturate(125%) brightness(108%)';
+      if (p.filter === 'bw') cssFilter += ' grayscale(100%) contrast(210%) brightness(112%)';
+      ctx.filter = cssFilter;
+      ctx.drawImage(img, -img.width / 2, -img.height / 2);
+      return canvas.toDataURL('image/jpeg', quality);
+    }
+
+    async function renderActiveFilter() {
+      if (!pages[activeIdx]) return;
+      pages[activeIdx].preview = await applyFiltersToPage(pages[activeIdx], 0.82);
+    }
+
+    async function setFilter(filter, btn) {
+      if (!pages[activeIdx]) return;
+      document.querySelectorAll('[data-filter]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      pages[activeIdx].filter = filter;
+      await renderActiveFilter();
+      renderThumbs();
+    }
+
+    async function updateEnhance() {
+      if (!pages[activeIdx]) return;
+      const b = document.getElementById('brightRange').value;
+      const c = document.getElementById('contrastRange').value;
+      document.getElementById('brightVal').textContent = b;
+      document.getElementById('contrastVal').textContent = c;
+      pages[activeIdx].brightness = b;
+      pages[activeIdx].contrast = c;
+      await renderActiveFilter();
+      renderThumbs();
+    }
+
+    async function rotateActive() {
+      if (!pages[activeIdx]) return;
+      pages[activeIdx].rotation = (pages[activeIdx].rotation + 90) % 360;
+      await renderActiveFilter();
+      renderThumbs();
+    }
+
+    function deletePage(i) {
+      pages.splice(i, 1);
+      if (activeIdx >= pages.length) activeIdx = Math.max(0, pages.length - 1);
+      renderThumbs();
+    }
+
+    function clearPages() {
+      pages = [];
+      activeIdx = 0;
+      renderThumbs();
+    }
+
+    function renderThumbs() {
+      updateBadge();
+      const grid = document.getElementById('thumbGrid');
+      grid.innerHTML = pages.map((p, i) => `
+        <div class="thumb-card" style="border-color:${i === activeIdx ? 'var(--primary)' : 'var(--border)'}">
+          <img src="${p.preview}" onclick="selectPage(${i})" />
+          <div class="thumb-actions">
+            <span class="muted" style="font-weight:700;">Page ${i + 1}</span>
+            <button class="pill-btn" style="color:var(--danger);" onclick="deletePage(${i})">Del</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function selectPage(i) {
+      activeIdx = i;
+      const p = pages[i];
+      document.getElementById('brightRange').value = p.brightness;
+      document.getElementById('contrastRange').value = p.contrast;
+      document.getElementById('brightVal').textContent = p.brightness;
+      document.getElementById('contrastVal').textContent = p.contrast;
+      document.querySelectorAll('[data-filter]').forEach(b => b.classList.toggle('active', b.dataset.filter === p.filter));
+      renderThumbs();
+    }
+
+    // ID CARD MODE
+    document.getElementById('idFrontInput').addEventListener('change', async (e) => {
+      if (!e.target.files[0]) return;
+      idFront = await readAsDataURL(e.target.files[0]);
+      document.getElementById('idFrontPreview').innerHTML = `<img src="${idFront}" />`;
+    });
+    document.getElementById('idBackInput').addEventListener('change', async (e) => {
+      if (!e.target.files[0]) return;
+      idBack = await readAsDataURL(e.target.files[0]);
+      document.getElementById('idBackPreview').innerHTML = `<img src="${idBack}" />`;
+    });
+
+    async function mergeIdToScan() {
+      if (!idFront && !idBack) return showToast('Upload Front or Back side first');
+      const canvas = document.createElement('canvas');
+      canvas.width = 1240; canvas.height = 1754;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const drawCentered = async (src, y) => {
+        const img = await loadImage(src);
+        const maxW = 920, maxH = 620;
+        const ratio = Math.min(maxW / img.width, maxH / img.height);
+        const w = img.width * ratio, h = img.height * ratio;
+        ctx.drawImage(img, (canvas.width - w) / 2, y + (maxH - h) / 2, w, h);
+      };
+      if (idFront) await drawCentered(idFront, 180);
+      if (idBack) await drawCentered(idBack, 920);
+      const merged = canvas.toDataURL('image/jpeg', 0.9);
+      pages.push({ orig: merged, filter: 'original', brightness: 0, contrast: 0, rotation: 0, preview: merged });
+      activeIdx = pages.length - 1;
+      renderThumbs();
+      switchTab('scan', document.querySelector('[data-tab="scan"]'));
+      showToast('ID Card A4 page added!');
+    }
+
+    // PDF VIEWER
+    document.getElementById('pdfFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file || !window.pdfjsLib) return showToast('PDF.js not loaded');
+      const buf = await file.arrayBuffer();
+      pdfDoc = await pdfjsLib.getDocument({ data: buf }).promise;
+      pdfPageNum = 1;
+      document.getElementById('pdfMeta').textContent = `${file.name} (${pdfDoc.numPages} pages)`;
+      renderPdfPage();
+    });
+
+    async function renderPdfPage() {
+      if (!pdfDoc) return;
+      const page = await pdfDoc.getPage(pdfPageNum);
+      const viewport = page.getViewport({ scale: 1.4 });
+      const canvas = document.getElementById('pdfCanvas');
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+      document.getElementById('pdfPageInfo').textContent = `${pdfPageNum} / ${pdfDoc.numPages}`;
+    }
+
+    function pdfPrev() { if (pdfDoc && pdfPageNum > 1) { pdfPageNum--; renderPdfPage(); } }
+    function pdfNext() { if (pdfDoc && pdfPageNum < pdfDoc.numPages) { pdfPageNum++; renderPdfPage(); } }
+
+    function importPdfPageToScan() {
+      if (!pdfDoc) return showToast('Open a PDF first');
+      const dataUrl = document.getElementById('pdfCanvas').toDataURL('image/jpeg', 0.9);
+      pages.push({ orig: dataUrl, filter: 'original', brightness: 0, contrast: 0, rotation: 0, preview: dataUrl });
+      activeIdx = pages.length - 1;
+      renderThumbs();
+      showToast('PDF page imported to Scan');
+    }
+
+    // EXPORT
+    function setSizePreset(val, btn) {
+      targetKB = val;
+      btn.parentElement.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    async function exportPDF(share) {
+      if (!pages.length) return showToast('Add at least 1 page first');
+      if (!window.jspdf) return showToast('jsPDF loading, try again');
+      const { jsPDF } = window.jspdf;
+      const name = (document.getElementById('pdfFileName').value.trim() || 'ScanMate_Document') + '.pdf';
+      const quality = targetKB === '100' ? 0.42 : targetKB === '200' ? 0.6 : targetKB === '500' ? 0.78 : 0.85;
+      const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+      for (let i = 0; i < pages.length; i++) {
+        if (i > 0) pdf.addPage();
+        const imgData = await applyFiltersToPage(pages[i], quality);
+        const img = await loadImage(imgData);
+        const pw = pdf.internal.pageSize.getWidth() - 12;
+        const ph = pdf.internal.pageSize.getHeight() - 12;
+        const r = Math.min(pw / img.width, ph / img.height);
+        pdf.addImage(imgData, 'JPEG', (210 - img.width * r) / 2, (297 - img.height * r) / 2, img.width * r, img.height * r);
+      }
+      if (share && navigator.canShare) {
+        const blob = pdf.output('blob');
+        const file = new File([blob], name, { type: 'application/pdf' });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: name });
+          return;
+        }
+      }
+      pdf.save(name);
+      showToast('PDF downloaded!');
+    }
+
+    // VAULT
+    function updatePinDots() {
+      document.querySelectorAll('#pinDots .pin-dot').forEach((d, i) => d.classList.toggle('filled', i < pinEntry.length));
+    }
+    function pressPin(n) {
+      if (pinEntry.length >= 4) return;
+      pinEntry += n;
+      updatePinDots();
+      if (pinEntry.length === 4) {
+        if (pinEntry === VAULT_PIN) {
+          document.getElementById('vaultLockCard').style.display = 'none';
+          document.getElementById('vaultContentCard').style.display = 'block';
+          renderVaultList();
+        } else {
+          showToast('Wrong PIN (default: 1234)');
+          pinEntry = '';
+          updatePinDots();
+        }
+      }
+    }
+    function clearPin() { pinEntry = ''; updatePinDots(); }
+    function backPin() { pinEntry = pinEntry.slice(0, -1); updatePinDots(); }
+    function lockVault() {
+      pinEntry = ''; updatePinDots();
+      document.getElementById('vaultLockCard').style.display = 'block';
+      document.getElementById('vaultContentCard').style.display = 'none';
+    }
+    function saveCurrentToVault() {
+      if (!pages.length) return showToast('Nothing to save');
+      const items = JSON.parse(localStorage.getItem('scanmate_vault') || '[]');
+      const name = document.getElementById('pdfFileName').value.trim() || 'ScanMate_Document';
+      items.unshift({ id: Date.now(), name, pages: pages.length, date: new Date().toLocaleDateString() });
+      localStorage.setItem('scanmate_vault', JSON.stringify(items));
+      showToast('Saved to Privacy Vault!');
+    }
+    function deleteVaultItem(id) {
+      const items = JSON.parse(localStorage.getItem('scanmate_vault') || '[]').filter(x => x.id !== id);
+      localStorage.setItem('scanmate_vault', JSON.stringify(items));
+      renderVaultList();
+    }
+    function renderVaultList() {
+      const items = JSON.parse(localStorage.getItem('scanmate_vault') || '[]');
+      document.getElementById('vaultList').innerHTML = items.length ? items.map(x => `
+        <div class="vault-item">
+          <div><strong style="font-size:13px;">${x.name}</strong><div class="muted">${x.pages} page(s) • ${x.date}</div></div>
+          <button class="pill-btn" style="color:var(--danger);" onclick="deleteVaultItem(${x.id})">Delete</button>
+        </div>
+      `).join('') : '<div class="muted" style="text-align:center;padding:18px 0;">Vault is empty. Save records from Export tab.</div>';
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
