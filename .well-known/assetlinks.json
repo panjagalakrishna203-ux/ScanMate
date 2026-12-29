@@ -1,0 +1,29 @@
+[{
+
+"relation":
+
+["delegate_permission/commo n.handle_all_urls"],
+
+"target": {
+
+"namespace":
+
+"android_app",
+
+"package_name":
+
+"com.krishna.scanmate",
+
+"sha256_cert_fingerprints":
+
+["3C:4D:55:B3:8C:12:2B:8D:C3:0
+
+9:6D:F2:8E:F9:F5:DD:75:D9:B8:
+
+F2:87:AB:1E:99:4B:FF:03:66:EF:
+
+47:EC:12"]
+
+}
+
+}]
